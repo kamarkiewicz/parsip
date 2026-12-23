@@ -291,10 +291,11 @@ named!(#[inline], parse_reason<&[u8], &str>,
 /// >                /   extension-code
 /// > ```
 named!(#[inline], parse_code<&[u8], u16>,
-    map!(
-        flat_map!(take!(3), digit),
-        |arr| (arr[0] - b'0') as u16 * 100 + (arr[1] - b'0') as u16 * 10 +
-              (arr[2] - b'0') as u16
+    do_parse!(
+        hundreds: single_digit >>
+        tens: single_digit >>
+        ones: single_digit >>
+        ( hundreds as u16 * 100 + tens as u16 * 10 + ones as u16 )
     )
 );
 
@@ -652,6 +653,24 @@ mod tests {
         b"SIP/2.0 200 \x00\r\n\r\n",
         |_buf| IResult::Error(error_position!(ErrorKind::CrLf, &_buf[12..])),
         |_res| {}
+    }
+
+    #[test]
+    fn test_response_code_not_three_digits() {
+        let inputs: [&[u8]; 4] = [
+            b"SIP/2.0 2 OK\r\n\r\n",
+            b"SIP/2.0 20 OK\r\n\r\n",
+            b"SIP/2.0 2xx OK\r\n\r\n",
+            b"SIP/2.0 2000 OK\r\n\r\n",
+        ];
+        for &buf in inputs.iter() {
+            let mut headers = [EMPTY_HEADER; NUM_OF_HEADERS];
+            let mut res = Response::new(&mut headers);
+            match res.parse(buf) {
+                IResult::Error(_) => {}
+                other => panic!("expected an error for {:?}, got {:?}", buf, other),
+            }
+        }
     }
 
     res! {
