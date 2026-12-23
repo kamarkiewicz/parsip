@@ -1,6 +1,6 @@
 [package]
 name = "parsip"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Kamil Markiewicz <k.a.markiewicz@gmail.com>"]
 license = "MIT"
 description = "A tiny, safe, speedy, zero-copy SIP parser. Uses nom."
